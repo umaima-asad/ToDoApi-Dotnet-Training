@@ -1,0 +1,37 @@
+@ToDoApi_HostAddress = https://localhost:7199
+
+GET {{ToDoApi_HostAddress}}/api/todoitems
+
+###
+
+POST {{ToDoApi_HostAddress}}/api/todoitems
+Content-Type: application/json
+
+{
+  
+  "name": "Miss him continously",
+  "isComplete": true
+}
+
+###
+
+
+PUT {{ToDoApi_HostAddress}}/api/todoitems/3
+Content-Type: application/json
+
+{
+
+  "name" = "learn dotnet core",
+  "isComplete" = false
+}
+
+###
+@id=3
+@isComp=true
+PATCH {{ToDoApi_HostAddress}}/api/todoitems/{{id}}?isComp={{isComp}}
+
+###
+@id=4
+DELETE {{ToDoApi_HostAddress}}/api/todoitems/{{id}}
+
+###
