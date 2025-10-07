@@ -8,30 +8,26 @@ POST {{ToDoApi_HostAddress}}/api/todoitems
 Content-Type: application/json
 
 {
-  
-  "name": "Miss him continously",
-  "isComplete": true
+  "Name": "Test",
+  "isComplete": false
 }
 
 ###
 
+@id=1
+DELETE {{ToDoApi_HostAddress}}/api/todoitems/{{id}}
 
-PUT {{ToDoApi_HostAddress}}/api/todoitems/3
+###
+
+GET {{ToDoApi_HostAddress}}/api/todoitems/{{id}}
+
+###
+@id = 6
+PUT {{ToDoApi_HostAddress}}/api/todoitems/{{id}}
 Content-Type: application/json
 
 {
-
-  "name" = "learn dotnet core",
-  "isComplete" = false
+  "isComplete": true
 }
-
-###
-@id=3
-@isComp=true
-PATCH {{ToDoApi_HostAddress}}/api/todoitems/{{id}}?isComp={{isComp}}
-
-###
-@id=4
-DELETE {{ToDoApi_HostAddress}}/api/todoitems/{{id}}
 
 ###

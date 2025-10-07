@@ -1,8 +1,15 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using MediatR;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TodoApi.Models;
 using ToDoApi.Data;
+using ToDoApi.Features.ToDo.CreateToDo;
+using ToDoApi.Features.ToDo.DeleteToDo;
+using ToDoApi.Features.ToDo.GetToDo;
+using ToDoApi.Features.ToDo.GetToDoById;
+using ToDoApi.Features.ToDo.PutToDo;
 using ToDoApi.Models.Entities;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace TodoApi.Controllers;
 
@@ -10,109 +17,67 @@ namespace TodoApi.Controllers;
 [ApiController]
 public class TodoItemsController : ControllerBase
 {
-    private readonly TodoContext _context;
+    private readonly ISender _sender;
 
-    public TodoItemsController(TodoContext context)
+    public TodoItemsController(TodoContext context, ISender sender)
     {
-        _context = context;
+        _sender = sender;
     }
 
-    // GET: api/TodoItems
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TodoItem>>> GetTodoItems()
     {
-        var todolist =  await _context.TodoItems.ToListAsync();
-        return Ok(todolist);
+        var item = await _sender.Send(new GetTodoQuery());
+        return Ok(item);
     }
 
-    // GET: api/TodoItems/5
-    // <snippet_GetByID>
     [HttpGet("{id}")]
     public async Task<ActionResult<TodoItem>> GetTodoItem(long id)
     {
-        var todoItem = await _context.TodoItems.FindAsync(id);
-
-        if (todoItem == null)
-        {
+        var item = await _sender.Send(new GetTodoByIdQuery(id));
+        if (item == null)
             return NotFound();
-        }
-
-        return Ok(todoItem);
+        return Ok(item);
     }
-    // </snippet_GetByID>
 
-    // PUT: api/TodoItems/5
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    // <snippet_Update>
     [HttpPut("{id}")]
-    public async Task<ActionResult> PutTodoItem(long id, TodoItem todo)
+    public async Task<ActionResult> PutTodoItem(long id, [FromBody] UpdateTodoDTO Todo)
     {
-        todo.Id = id;
-
-        _context.Entry(todo).State = EntityState.Modified;
-
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!_context.TodoItems.Any(e => e.Id == id))
-                return NotFound();
-            else
-                throw;
-        }
-
-        return NoContent();
+        var item = await _sender.Send(new PutTodoByIdCommand(id, Todo.Name, Todo.IsComplete));
+        if (item == null)
+            return NotFound();
+        return Ok(item);
     }
 
-    // </snippet_Update>
-
-    // POST: api/TodoItems
-    // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-    // <snippet_Create>
     [HttpPost]
-    public async Task<ActionResult<TodoItem>> PostTodoItem(TodoItem todoitem)
+    public async Task<ActionResult<TodoItem>> PostTodoItem(CreateToDoCommand command)
     {
-        _context.TodoItems.Add(todoitem);
-        await _context.SaveChangesAsync();
-
-        return CreatedAtAction(nameof(GetTodoItem),  new { id = todoitem.Id }, todoitem);
+        var id = await _sender.Send(command);
+        return Ok(id);
     }
-    // </snippet_Create>
 
-    //DELETE: api/TodoItems/5
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteTodoItem(long id)
     {
-        var todoItem = await _context.TodoItems.FindAsync(id);
-        if (todoItem == null)
-        {
+        var item = await _sender.Send(new DeleteToDoByIdCommand(id));
+        if (item == false)
             return NotFound();
-        }
-
-        _context.TodoItems.Remove(todoItem);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        return Ok(true);
     }
 
-    private bool TodoItemExists(long id)
-    {
-        return _context.TodoItems.Any(e => e.Id == id);
-    }
-    [HttpPatch("{id}")]
-    public async Task<ActionResult<TodoItem>> PatchToDoItem(long id, bool isComp)
-    {
-        var todoItem = await _context.TodoItems.FindAsync(id);
-        if (todoItem == null)
-        {
-            return NotFound();
-        }
-        todoItem.IsComplete = isComp;
-        _context.Entry(todoItem).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+
+    //[HttpPatch("{id}")]
+    //public async Task<ActionResult<TodoItem>> PatchToDoItem(long id, bool isComp)
+    //{
+    //    var todoItem = await _context.TodoItems.FindAsync(id);
+    //    if (todoItem == null)
+    //    {
+    //        return NotFound();
+    //    }
+    //    todoItem.IsComplete = isComp;
+    //    _context.Entry(todoItem).State = EntityState.Modified;
+    //    await _context.SaveChangesAsync();
+    //    return NoContent();
+    //}
 
 }
